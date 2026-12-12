@@ -1,2 +1,22 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+# Auto-detect text files and store them with LF line endings
+* text=auto eol=lf
+
+# Source files: always text, LF
+*.html text eol=lf
+*.css  text eol=lf
+*.js   text eol=lf
+*.md   text eol=lf
+*.json text eol=lf
+
+# Images: binary (never touch line endings or diff them as text)
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.ico  binary
+*.svg  text eol=lf
+
+# Keep GitHub's language bar about GitFiler's own code:
+# the bundled ELK layout engine is third-party, and docs/ only holds screenshots
+vendor/** linguist-vendored
+docs/**   linguist-documentation
