@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GitFiler</title>
+  <meta name="description" content="GitFiler - interactive diagrams of any GitHub repository: files, functions, nested views and dependency layers.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231f1f1f'/%3E%3Cg fill='none' stroke='%23e7e5e0' stroke-width='2'%3E%3Crect x='5' y='6' width='9' height='6' rx='1.2'/%3E%3Crect x='18' y='6' width='9' height='6' rx='1.2'/%3E%3Crect x='11.5' y='20' width='9' height='6' rx='1.2'/%3E%3Cpath d='M9.5 12v4h13v-4M16 16v4' stroke-width='1.6'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/gitfiler.css">
+</head>
+<body>
+  <div id="app">
+    <header id="topbar"></header>
+    <div id="main">
+      <aside id="sidebar"></aside>
+      <section id="stage">
+        <div id="canvasHost"></div>
+        <div id="stageEmpty"></div>
+        <div id="notes"></div>
+        <div id="layerBar" class="floaty"></div>
+        <div id="legend" class="floaty"></div>
+        <div id="zoomCtl" class="floaty"></div>
+        <div id="minimap" class="floaty"></div>
+        <div id="busy" class="floaty"><span class="spin"></span><span id="busyMsg">Working …</span></div>
+        <button id="sidebarOpen" class="panel-open" title="Show sidebar (H)"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button id="detailsOpen" class="panel-open" title="Show details (D)"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </section>
+      <aside id="details"></aside>
+    </div>
+  </div>
+
+  <div id="settings"></div>
+  <div id="welcome" class="overlay"></div>
+  <div id="loading" class="overlay"></div>
+  <div id="help" class="overlay"></div>
+  <div id="toasts"></div>
+  <div id="dropVeil">Drop a folder to map it</div>
+  <input id="folderInput" class="hidden-input" type="file" webkitdirectory directory multiple>
+  <input id="colorPick" type="color" value="#58a6ff" tabindex="-1" aria-hidden="true">
+
+  <noscript><p style="padding:40px;font:16px sans-serif">GitFiler needs JavaScript.</p></noscript>
+
+  <!-- layout engine (ELK, EPL-2.0) -->
+  <script src="vendor/elk-worker-fn.js"></script>
+  <!-- core -->
+  <script src="js/core/util.js"></script>
+  <script src="js/core/tokenizer.js"></script>
+  <script src="js/core/knowledge.js"></script>
+  <!-- language parsers -->
+  <script src="js/lang/common.js"></script>
+  <script src="js/lang/cfamily.js"></script>
+  <script src="js/lang/python.js"></script>
+  <script src="js/lang/javascript.js"></script>
+  <script src="js/lang/clike.js"></script>
+  <script src="js/lang/scripting.js"></script>
+  <!-- analysis -->
+  <script src="js/analysis/analyzer.js"></script>
+  <script src="js/analysis/resolve_c.js"></script>
+  <script src="js/analysis/resolve_py.js"></script>
+  <script src="js/analysis/resolve_js.js"></script>
+  <script src="js/analysis/resolve_misc.js"></script>
+  <script src="js/analysis/resolve_script.js"></script>
+  <script src="js/analysis/sources.js"></script>
+  <!-- graph -->
+  <script src="js/graph/views.js"></script>
+  <script src="js/graph/layout.js"></script>
+  <script src="js/graph/router.js"></script>
+  <script src="js/graph/bundler.js"></script>
+  <!-- interface -->
+  <script src="js/ui/theme.js"></script>
+  <script src="js/ui/canvas.js"></script>
+  <script src="js/ui/minimap.js"></script>
+  <script src="js/ui/source.js"></script>
+  <script src="js/ui/export.js"></script>
+  <script src="js/ui/ui.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
