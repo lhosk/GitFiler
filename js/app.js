@@ -997,6 +997,7 @@
     App.minimap = new GF.Minimap($('#minimap'), App.canvas);
     App.canvas.wheelMode = App.settings.wheel;
     GF.ui.init(App);
+    if (window.matchMedia('(max-width: 1000px)').matches) App.settings.sidebar = false; // small screens: the diagram first, the sidebar on request
     App.applySettings({});
     wireCanvas();
     wireKeys();

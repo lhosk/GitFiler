@@ -8,6 +8,18 @@ It runs entirely in your browser. There is no server, no account and no install.
 
 ![Files view: every file inside its folder, with the links between them](docs/files-view.png)
 
+## Why I built it
+
+GitFiler was inspired by [GitDiagram](https://gitdiagram.com), which turns a GitHub repo into a diagram. I liked the idea, but the result showed too many things at once, and its structure didn't match how I think about a codebase. I also wanted to look at the same code from different angles, and one fixed diagram couldn't do that:
+
+- **by folder**: just the folders, and how they link
+- **by file**: files inside their folders
+- **by function**: every function and what it calls
+- **by file type**: only the `.py` files, or only the `.cpp` files
+- **by layer**: start from one function and follow what it depends on, one level at a time
+
+GitFiler is my take on it. You choose what's on the map, and you can move between views without losing your place.
+
 ## What it does
 
 Paste a repo (`owner/repo` or any GitHub URL) and GitFiler downloads it, parses the code and lays it out as a diagram you can explore.
@@ -35,6 +47,11 @@ Paste a repo (`owner/repo` or any GitHub URL) and GitFiler downloads it, parses 
   - **Diagram formats:** Mermaid, Graphviz DOT.
   - **Data and reports:** the graph as JSON, or a Markdown report of the repo.
 - **Open a local folder** instead of a GitHub repo. Its files never leave your computer.
+- **Works on phones and tablets:**
+  - pinch to zoom, drag to move around
+  - tap a box to see its details, double-tap it to open its Layers view
+  - hold a box to move it, or let go for its menu
+- **Shareable links.** Every repo has its own link (`…/#repo=owner/name`), so you can open repos in new tabs or send them to someone.
 
 | Folders view | Layers view |
 |---|---|

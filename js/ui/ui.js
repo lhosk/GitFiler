@@ -81,6 +81,10 @@
     window.addEventListener('resize', U.debounce(() => App.minimap.schedule(), 100));
     // the stage narrows / widens when the side panels open, close or get dragged wider
     if (window.ResizeObserver) new ResizeObserver(() => settingsInset()).observe($('#stage'));
+    // a panel shown or hidden (body classes): the floating bits step aside
+    new MutationObserver(() => settingsInset()).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    // small screens: touching the diagram puts the sidebar away
+    $('#stage').addEventListener('pointerdown', (ev) => { if (isCompact() && App.settings.sidebar && !ev.target.closest('#sidebarOpen')) App.applySettings({ sidebar: false }); }, true);
   };
 
   // ------------------------------------------------------------------------------------------
@@ -305,7 +309,7 @@
           const row = el('div', { class: 'trow file' + (isHidden ? ' hidden' : '') + (isCode ? '' : ' noncode') + (typeOff(f) ? ' typeoff' : '') + (App.primary === f.id ? ' sel' : ''), style: { paddingLeft: 20 + depth * 14 + 'px' }, 'data-id': f.id, title: f.path + (f.skipReason ? '\nNot parsed: ' + f.skipReason : '') },
             el('input', { type: 'checkbox', checked: !isHidden, onchange: (ev) => toggleHidden(f.id, !ev.target.checked) }),
             el('span', { class: 'ldot', style: { background: lc || 'transparent', borderColor: lc || 'var(--text-faint)' } }),
-            el('span', { class: 'tname', onclick: () => App.selectModel(f.id) }, f.name),
+            el('span', { class: 'tname', onclick: () => { App.selectModel(f.id); if (isCompact()) App.applySettings({ sidebar: false }); } }, f.name),
             el('span', { class: 'tmeta' }, f.lines ? U.fmt(f.lines) : f.size ? U.bytes(f.size) : ''));
           tree.appendChild(row);
         }
@@ -797,7 +801,7 @@
     const vg = App.vg;
     if (!vg || !App.model) return;
     const st = App.style();
-    const collapsed = U.store.get('legendCollapsed', false);
+    const collapsed = U.store.get('legendCollapsed', window.matchMedia('(max-width: 640px)').matches); // phones: starts folded
     const head = el('div', { class: 'lg-head', onclick: () => { U.store.set('legendCollapsed', !collapsed); renderLegend(); } }, el('span', {}, 'Legend'), el('span', { class: 'lg-tog' }, collapsed ? '▸' : '▾'));
     box.appendChild(head);
     if (collapsed) return;
@@ -993,6 +997,7 @@
       el('li', {}, el('b', {}, 'Drag'), ' boxes to move them (lines re-route themselves); drag the corner of a selected box to resize it.'),
       el('li', {}, el('b', {}, 'Swap'), ' two boxes: drag one onto the other, or Ctrl+click both, right-click and pick ', el('b', {}, 'Swap places'), '.'),
       el('li', {}, el('b', {}, 'Right-click'), ' for more (hide, fold, recolor, open on GitHub …).'),
+      el('li', {}, el('b', {}, 'Phone / tablet'), ': pinch to zoom, drag to move around, tap a box to select it, double-tap for its Layers view, hold a box to move it (or let go for its menu).'),
       el('li', {}, el('b', {}, 'Explorer'), ': untick a folder or file to hide it; open or close a folder with its arrow and it opens or closes in the diagram too; ', el('b', {}, 'Collapse all'), ' / ', el('b', {}, 'Expand all'), ' do it for every folder.'),
       el('li', {}, el('b', {}, 'Libraries'), ': click a library to light up everything that uses it. ', el('b', {}, 'Types'), ': click a file type (.cpp, .py, .csv …) to light up those files, or ', el('b', {}, 'Only'), ' to show just them.'),
       el('li', {}, el('kbd', {}, '1'), ' ', el('kbd', {}, '2'), ' ', el('kbd', {}, '3'), ' Folders / Files / Functions on or off · ', el('kbd', {}, '4'), ' Layers · ', el('kbd', {}, 'F'), ' fit to screen · ', el('kbd', {}, '/'), ' search · ', el('kbd', {}, '?'), ' this help'));
@@ -1352,10 +1357,18 @@
     if (!d || !stage) return;
     let over = 0;
     if (d.classList.contains('on')) over = Math.max(0, Math.round(stage.getBoundingClientRect().right - (window.innerWidth - d.offsetWidth)));
+    // small screens: the details panel floats over the right of the diagram (not on phones, where it is a sheet at the bottom)
+    const det = $('#details');
+    if (det && isCompact() && getComputedStyle(det).display !== 'none' && det.offsetHeight > stage.clientHeight * 0.8) {
+      over = Math.max(over, Math.round(stage.getBoundingClientRect().right - det.getBoundingClientRect().left));
+    }
     stage.style.setProperty('--over-r', over + 'px');
     placeNotes();
   }
   ui.settingsInset = settingsInset;
+  /** a narrow window (tablet / phone): the side panels float over the diagram */
+  function isCompact() { return window.matchMedia('(max-width: 1000px)').matches; }
+  ui.isCompact = isCompact;
   function checkbox(label, value, fn, title) {
     const id = U.uid('cb');
     return el('label', { class: 'cb', for: id, title: title || '' }, el('input', { id, type: 'checkbox', checked: !!value, onchange: (ev) => fn(ev.target.checked) }), el('span', { class: 'cb-box' }), el('span', {}, label));
@@ -1542,10 +1555,10 @@
       el('p', { class: 'wel-tag' }, 'Map a repository: its files, its functions, the libraries they pull in, and how all of it connects.'),
       el('form', { class: 'wel-form', onsubmit: (ev) => { ev.preventDefault(); submitRepo(input.value); } }, icon('github', 'gh'), input, el('button', { class: 'btn primary big', type: 'submit' }, 'Map it')),
       el('div', { class: 'wel-try' }, el('span', {}, 'Try'),
-        S.EXAMPLES.map((r, i) => el('button', { class: 'chip' + (i === 0 ? ' hero' : ''), onclick: () => submitRepo(r) }, r))),
+        S.EXAMPLES.map((r, i) => el('a', { class: 'chip' + (i === 0 ? ' hero' : ''), href: repoHref(r), onclick: (ev) => { if (plainClick(ev)) { ev.preventDefault(); submitRepo(r); } } }, r))),
       el('div', { class: 'wel-or' }, el('button', { class: 'btn', onclick: () => pickFolder() }, icon('folder'), ' Open a folder on this computer'), el('span', { class: 'dim' }, 'or drop a folder anywhere on this page')),
       recent.length ? el('div', { class: 'wel-recent' }, el('div', { class: 'wel-sub' }, 'Recently mapped'),
-        recent.slice(0, 8).map((r) => el('button', { class: 'recent', onclick: () => App.load(Object.assign(S.parseRepoInput(r.fullName + (r.path ? '/' + r.path : '')), { ref: r.ref })) }, el('b', {}, r.fullName), r.description ? el('span', {}, U.truncate(r.description, 70)) : null))) : null,
+        recent.slice(0, 8).map((r) => el('a', { class: 'recent', href: repoHref(r.fullName + (r.path ? '/' + r.path : ''), r.ref), onclick: (ev) => { if (plainClick(ev)) { ev.preventDefault(); App.load(Object.assign(S.parseRepoInput(r.fullName + (r.path ? '/' + r.path : '')), { ref: r.ref })); } } }, el('b', {}, r.fullName), r.description ? el('span', {}, U.truncate(r.description, 70)) : null))) : null,
       el('div', { class: 'wel-feats' },
         feat('folder', 'Folders', 'Folders inside folders, with the links between them.'),
         feat('doc', 'Files', 'Every file inside its folder, with imports, calls and data files between them.'),
@@ -1557,6 +1570,13 @@
     function feat(ic, title, text) { return el('div', { class: 'feat' }, el('span', { class: 'ico', html: ICON[ic] }), el('b', {}, title), el('span', {}, text)); }
   }
 
+  /** a link that opens GitFiler on a repo (middle-click / Ctrl+click: in a new tab) */
+  function repoHref(repo, ref) {
+    const enc = (s) => encodeURIComponent(s).replace(/%2F/g, '/');
+    return '#repo=' + enc(repo) + (ref ? '&ref=' + enc(ref) : '');
+  }
+  /** a plain left click (no Ctrl / Shift / Cmd): open it here instead of following the link */
+  function plainClick(ev) { return ev.button === 0 && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey && !ev.altKey; }
   function buildDragDrop() {
     let depth = 0;
     const veil = $('#dropVeil');

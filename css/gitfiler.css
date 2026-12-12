@@ -895,3 +895,52 @@ body.det-idle #details, body.det-idle #detailsOpen { display: none !important; }
 #legend { left: auto; bottom: auto; top: 12px; right: calc(14px + var(--over-r, 0px)); max-height: calc(100% - 200px); transition: right .22s cubic-bezier(.2,.8,.2,1); }
 @media (max-width: 1500px) { .vtab-label { display: inline; } .vtab { padding: 0 10px; } }
 @media (max-width: 1250px) { .vtab-label { display: none; } .vtab { padding: 0 9px; } }
+
+/* ---- links on the start screen (middle-click / Ctrl+click: a new tab) ---- */
+a.chip, a.recent { color: var(--text); text-decoration: none; }
+a.chip:hover, a.recent:hover { text-decoration: none; }
+
+/* ---- sidebar tabs shrink before the close button gets pushed out ---- */
+.side-tabs { min-width: 0; }
+.stab { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stab-x { flex: none; }
+
+/* ---- small windows and tablets: the top bar wraps onto two rows, side panels float over the diagram ---- */
+@media (max-width: 1000px) {
+  #app { grid-template-rows: auto 1fr; }
+  #topbar { flex-wrap: wrap; row-gap: 3px; column-gap: 8px; padding: 6px 8px; height: auto; }
+  #topbar::after { content: ''; order: 5; flex-basis: 100%; height: 0; }
+  #topbar .brand { order: 1; }
+  #topbar .repo-form { order: 2; flex: 1 1 220px; min-width: 0; }
+  #topbar .search-box { order: 3; flex: 1 1 160px; min-width: 0; max-width: none; margin-left: 0; }
+  #topbar .top-actions { order: 4; }
+  #topbar .view-tabs { order: 6; align-self: center; }
+  #topbar .view-tabs .vtab { height: 34px; }
+  #topbar #viewBar { order: 7; border-left: 0; padding-left: 0; }
+  #topbar .zoom-top { order: 8; margin-left: auto; }
+  #sidebar, #details { position: absolute; top: 0; bottom: 0; z-index: 30; box-shadow: 0 10px 40px var(--shadow); }
+  #sidebar { left: 0; width: min(340px, 88vw) !important; }
+  #details { right: 0; width: min(380px, 92vw) !important; }
+  .resizer { display: none; }
+  #settings { top: 0; width: min(380px, 100vw); }
+  .stab-x { width: 34px; height: 34px; }
+  .stab-x .ico { width: 18px; height: 18px; }
+  .panel-open { width: 36px; height: 36px; }
+}
+
+/* ---- phones: search gets its own row, details slide up from the bottom ---- */
+@media (max-width: 640px) {
+  #topbar .top-actions { order: 3; gap: 2px; }
+  #topbar .top-actions .btn:first-child { display: none; } /* re-run layout: R / right-click menu */
+  #topbar .repo-form .icon-btn { display: none; } /* (picking a folder needs a computer) */
+  #topbar .repo-form .btn.primary { padding: 0 10px; }
+  #topbar .search-box { order: 9; flex: 1 1 100%; }
+  #topbar .view-tabs .vtab { padding: 0 7px; gap: 4px; }
+  .zoom-top .zbtn { min-width: 30px; height: 30px; }
+  .zoom-top .zlabel { min-width: 44px; }
+  #details { top: auto; left: 0; right: 0; width: auto !important; height: 50%; border-left: 0; border-top: 1px solid var(--border); border-radius: 12px 12px 0 0; box-shadow: 0 -10px 40px var(--shadow); }
+  #minimap { display: none !important; }
+  #legend { width: 176px; max-height: 45%; }
+  #layerBar { font-size: 12px; }
+  .help-card { max-height: 92vh; }
+}

@@ -192,6 +192,7 @@
       };
       // (not the minimap: it steps aside by itself once everything is on screen)
       for (const id of ['legend', 'zoomCtl', 'layerBar']) add(document.getElementById(id));
+      { const det = document.getElementById('details'); if (det && getComputedStyle(det).position === 'absolute') add(det); } // small screens: it floats over the diagram
       // the settings drawer (it may still be sliding in: use where it ends up)
       const sd = document.getElementById('settings');
       if (sd && sd.classList.contains('on')) out.push({ x0: root.innerWidth - sd.offsetWidth - r.left - 6, y0: -1e5, x1: 1e6, y1: 1e6 });
@@ -721,17 +722,20 @@
         this.zoomAt(factor, ev.clientX, ev.clientY);
       }, { passive: false });
 
+      this._touches = new Map(); // fingers on the diagram (two = pinch zoom)
       s.addEventListener('pointerdown', (ev) => this._down(ev));
       s.addEventListener('pointermove', (ev) => this._move(ev));
       s.addEventListener('pointerup', (ev) => this._up(ev));
       s.addEventListener('pointercancel', (ev) => this._up(ev));
       s.addEventListener('dblclick', (ev) => {
+        if (this._recentTouch()) return; // fingers: two quick taps are handled in _up
         const t = this._targetAt(ev);
         if (t && t.kind === 'node') this.emit('node:dblclick', t.id, ev);
         else if (!t) this.emit('bg:dblclick', ev);
       });
       s.addEventListener('contextmenu', (ev) => {
         ev.preventDefault();
+        if (this._recentTouch()) return; // fingers: holding still opens the menu (see _holdFire / _up)
         // right button still down (macOS / Linux send this on press): it may turn into a drag, decide on release
         if (this.rpan) { this.rpan.ctx = { clientX: ev.clientX, clientY: ev.clientY, target: ev.target, t: this._targetAt(ev) }; return; }
         // the right button was dragged (Windows sends this after the release): it moved the view, no menu
@@ -739,7 +743,7 @@
         this._menuAt(ev, this._targetAt(ev));
       });
       s.addEventListener('pointerover', (ev) => {
-        if (this.drag || this.pan) return;
+        if (this.drag || this.pan || ev.pointerType === 'touch') return; // no hover tooltips under a finger
         const t = this._target(ev);
         if (t && t.kind === 'node' && t.id !== this._hoverId) this._hover(t.id, ev);
         else if (t && t.kind === 'edge') this._hoverEdge(t.id, ev);
@@ -772,7 +776,54 @@
       if (el.hasAttribute('data-edge')) return { kind: 'edge', id: el.getAttribute('data-edge'), el };
       return { kind: 'node', id: el.getAttribute('data-id'), el };
     }
+    _recentTouch() { return (this._touches && this._touches.size > 0) || Date.now() - (this._lastTouchAt || 0) < 900; }
+    /** two fingers down: whatever one finger was doing stops, and they zoom (and move) the view */
+    _startPinch() {
+      if (this._hold) { clearTimeout(this._hold.timer); this._hold = null; }
+      if (this.drag && this.drag.moved) {
+        const d = this.drag;
+        this._rerouteAround(d.movedSet || new Set(d.ids), false);
+        LYbounds(this.vg);
+        this.emit('nodes:moved', d.ids, { before: d.before, after: this._snapshot(d.ids) });
+      }
+      if (this._heldEl) { this._heldEl.classList.remove('mq-hit'); this._heldEl = null; }
+      this._swapHint(null);
+      this.drag = null; this.pan = null; this.mq = null; this._downAt = null;
+      this.svg.classList.remove('panning', 'dragging');
+      const [a, b] = [...this._touches.values()];
+      const r = this.svg.getBoundingClientRect();
+      const mx = (a.x + b.x) / 2 - r.left, my = (a.y + b.y) / 2 - r.top;
+      this.pinch = { d0: Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)), k0: this.k, gx: (mx - this.tx) / this.k, gy: (my - this.ty) / this.k };
+    }
+    _pinchMove() {
+      const [a, b] = [...this._touches.values()];
+      if (!a || !b) return;
+      const p = this.pinch, r = this.svg.getBoundingClientRect();
+      const k = U.clamp(p.k0 * Math.hypot(a.x - b.x, a.y - b.y) / p.d0, 0.008, 4);
+      const mx = (a.x + b.x) / 2 - r.left, my = (a.y + b.y) / 2 - r.top;
+      this.setView(k, mx - p.gx * k, my - p.gy * k); // the spot between the fingers stays under them
+    }
+    /** a finger held still on the diagram: a box gets picked up (drag it, or let go for its menu); empty space: its menu on letting go */
+    _holdFire(h) {
+      if (this._hold !== h || !this.pan || this.pan.moved || this.pinch) return;
+      h.fired = true;
+      try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) { /* not allowed */ }
+      if (h.id && this.draggable !== false && this.vg && this.vg.nodes.has(h.id)) {
+        this.pan = null;
+        this.svg.classList.remove('panning');
+        const ids = this.selected.has(h.id) && this.selected.size > 1 ? [...this.selected] : [h.id];
+        this.drag = { id: h.id, ids, last: this.screenToGraph(h.x, h.y), moved: false, held: true };
+        const g = this.els.get(h.id);
+        if (g) { g.classList.add('mq-hit'); this._heldEl = g; }
+      }
+    }
     _down(ev) {
+      if (ev.pointerType === 'touch') {
+        this._lastTouchAt = Date.now();
+        if (ev.isPrimary) this._touches.clear(); // a new gesture: forget fingers whose "up" never came
+        this._touches.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+        if (this._touches.size >= 2) { try { this.svg.setPointerCapture(ev.pointerId); } catch (e) { /* */ } if (this._touches.size === 2) this._startPinch(); return; }
+      }
       if (ev.button !== 0 && ev.button !== 1 && ev.button !== 2) return;
       if (this.rpan || this.pan || this.mq || this.drag) return; // a second button while one is busy
       const t = this._target(ev);
@@ -783,6 +834,14 @@
       if (ev.button === 2) { this.rpan = { sx: ev.clientX, sy: ev.clientY, tx: this.tx, ty: this.ty, moved: false, ctx: null }; return; }
       if (t && t.kind === 'toggle') { this.emit('group:toggle', t.id, ev); this._downAt = null; return; }
       if (t && t.kind === 'resize') { const n = this.vg.nodes.get(t.id); this.resize = { id: t.id, x0: p.x, y0: p.y, w0: n.w, h0: n.h }; return; }
+      // a finger: dragging moves the view (also on top of boxes); hold still to pick a box up or get a menu
+      if (ev.pointerType === 'touch') {
+        this.pan = { sx: ev.clientX, sy: ev.clientY, tx: this.tx, ty: this.ty, touch: true, moved: false };
+        this.svg.classList.add('panning');
+        const h = this._hold = { id: t && t.kind === 'node' ? t.id : null, x: ev.clientX, y: ev.clientY, target: ev.target, t, fired: false };
+        h.timer = setTimeout(() => this._holdFire(h), 450);
+        return;
+      }
       if (ev.button === 1 || !t || t.kind === 'edge' || this.spaceDown) {
         // left-drag on empty space (or on a line) draws a selection box; it starts once the mouse has moved,
         // so a plain click still clears the selection / picks the line
@@ -800,6 +859,10 @@
       }
     }
     _move(ev) {
+      if (ev.pointerType === 'touch' && this._touches.has(ev.pointerId)) {
+        this._touches.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+        if (this.pinch) { this._pinchMove(); return; }
+      }
       if (this.rpan) {
         const r = this.rpan;
         if (!r.moved) {
@@ -813,6 +876,11 @@
         return;
       }
       if (this.pan) {
+        if (this.pan.touch && !this.pan.moved) { // a finger wobbles: only a real move pans (and stops the hold)
+          if (Math.hypot(ev.clientX - this.pan.sx, ev.clientY - this.pan.sy) < 8) return;
+          this.pan.moved = true;
+          if (this._hold) clearTimeout(this._hold.timer);
+        }
         this.setView(this.k, this.pan.tx + ev.clientX - this.pan.sx, this.pan.ty + ev.clientY - this.pan.sy);
         return;
       }
@@ -918,6 +986,16 @@
     }
     _up(ev) {
       try { this.svg.releasePointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
+      if (ev.pointerType === 'touch') {
+        this._lastTouchAt = Date.now();
+        this._touches.delete(ev.pointerId);
+        if (this.pinch) { if (this._touches.size < 2) this.pinch = null; return; }
+      }
+      const h = this._hold;
+      if (h) { clearTimeout(h.timer); this._hold = null; }
+      if (this._heldEl) { this._heldEl.classList.remove('mq-hit'); this._heldEl = null; }
+      // held still on a box and let go without moving it: its menu
+      if (this.drag && this.drag.held && !this.drag.moved && h) { this.drag = null; this._downAt = null; this._menuAt({ clientX: h.x, clientY: h.y, target: h.target }, h.t); return; }
       if (this.rpan) {
         if (ev.button !== 2 && ev.type !== 'pointercancel') return;
         const r = this.rpan;
@@ -930,6 +1008,30 @@
       }
       const down = this._downAt;
       this._downAt = null;
+      if (this.pan && this.pan.touch) {
+        const pan = this.pan;
+        this.pan = null;
+        this.svg.classList.remove('panning');
+        if (h && h.fired) { this._menuAt({ clientX: h.x, clientY: h.y, target: h.target }, h.t); return; } // held on empty space / a line
+        if (pan.moved || !down) return;
+        // a tap; two quick taps on the same spot count as a double-click
+        const key = down.t && down.t.kind === 'node' ? down.t.id : '', now = Date.now(), lt = this._lastTap;
+        clearTimeout(this._tapTimer);
+        if (lt && now - lt.time < 350 && lt.key === key && Math.hypot(lt.x - ev.clientX, lt.y - ev.clientY) < 30) {
+          this._lastTap = null;
+          if (key) this.emit('node:dblclick', key, ev); else if (!down.t) this.emit('bg:dblclick', ev);
+          return;
+        }
+        this._lastTap = { time: now, key, x: ev.clientX, y: ev.clientY };
+        // a single tap waits a moment for a second one (the details panel it opens could cover the box)
+        const dt = down.t;
+        this._tapTimer = setTimeout(() => {
+          if (key) this.emit('node:click', key, ev);
+          else if (!dt) this.emit('bg:click', ev);
+          else if (dt.kind === 'edge') this.emit('edge:click', dt.id, ev);
+        }, 260);
+        return;
+      }
       if (this.pan) {
         this.svg.classList.remove('panning');
         const moved = down && Math.hypot(ev.clientX - down.sx, ev.clientY - down.sy) > 4;
