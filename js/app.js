@@ -930,14 +930,36 @@
   // ------------------------------------------------------------------------------------------
   function updateHash() {
     const r = App.model && App.model.repo;
-    if (!r || r.source !== 'github') return;
+    if (!r) return;
+    if (r.source !== 'github') { // a folder from this computer: no link (so a reload does not open the last GitHub repo)
+      if (location.hash) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* */ } }
+      return;
+    }
     const p = new URLSearchParams();
     p.set('repo', r.fullName + (r.path ? '/' + r.path : ''));
     if (r.ref && r.ref !== r.defaultBranch) p.set('ref', r.ref);
     p.set('view', App.view);
     if (App.view === 'layers' && App.focus) p.set('focus', App.focus);
     const h = '#' + p.toString();
-    if (location.hash !== h) { try { history.replaceState(null, '', h); } catch (e) { location.hash = h; } }
+    if (location.hash !== h) {
+      // from the start screen (no repo in the address): a new step in the history, so Back returns to the start screen
+      try { if (location.hash) history.replaceState(null, '', h); else history.pushState(null, '', h); } catch (e) { location.hash = h; }
+    }
+  }
+  /** The logo: the start screen, with the repo taken out of the address (a reload stays there; Back returns to the repo) */
+  App.goHome = function () {
+    if (location.hash || location.search) { try { history.pushState(null, '', location.pathname); } catch (e) { /* */ } }
+    App.loading.welcome(true);
+  };
+  /** Back / Forward in the browser: the start screen, or the repo in the address */
+  function onHistory() {
+    const spec = readStartSpec();
+    if (!spec) { App.loading.welcome(true); return; }
+    const want = (new URLSearchParams(location.hash.replace(/^#/, '')).get('repo') || '').toLowerCase();
+    const r = App.model && App.model.repo;
+    const have = r && r.source === 'github' ? (r.fullName + (r.path ? '/' + r.path : '')).toLowerCase() : '';
+    if (want && want === have) { App.loading.hide(); return; } // the repo already open
+    App.load(spec);
   }
   function readStartSpec() {
     const params = new URLSearchParams((location.hash || '').replace(/^#/, ''));
@@ -1001,6 +1023,7 @@
     App.applySettings({});
     wireCanvas();
     wireKeys();
+    window.addEventListener('popstate', onHistory);
     const start = readStartSpec();
     if (start) App.load(start);
     else App.loading.welcome();

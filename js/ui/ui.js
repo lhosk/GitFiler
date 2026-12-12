@@ -26,6 +26,7 @@
     export: '<svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M4 15v5h16v-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     relayout: '<svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     doc: '<svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v4h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+    home: '<svg viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 9.5V20h4.5v-5.5h3V20H18V9.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
     folder: '<svg viewBox="0 0 24 24"><path d="M3 6h7l2 2h9v11H3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
     github: '<svg viewBox="0 0 16 16"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.71 1.22 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>',
     eye: '<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
@@ -93,7 +94,9 @@
   function buildTopbar() {
     const bar = $('#topbar');
     bar.textContent = '';
-    const brand = el('div', { class: 'brand', title: 'GitFiler — back to the start screen', onclick: () => App.loading.welcome(true) }, el('span', { class: 'logo', html: ICON.logo }), el('span', { class: 'brand-name' }, 'Git', el('b', {}, 'Filer')));
+    const brand = el('div', { class: 'brand', title: 'GitFiler — back to the start screen', onclick: () => App.goHome() }, el('span', { class: 'logo', html: ICON.logo }), el('span', { class: 'brand-name' }, 'Git', el('b', {}, 'Filer')));
+    // Home: the start screen (a plain link too, so middle-click / Ctrl+click opens it in a new tab)
+    const home = el('a', { class: 'btn icon-btn home-btn', href: location.pathname, title: 'Home: the start screen', 'aria-label': 'Home', onclick: (ev) => { if (plainClick(ev)) { ev.preventDefault(); App.goHome(); } } }, icon('home'));
     const input = el('input', { id: 'repoInput', type: 'text', placeholder: 'owner/repo or GitHub URL', spellcheck: 'false', autocomplete: 'off' });
     const form = el('form', { class: 'repo-form', onsubmit: (ev) => { ev.preventDefault(); submitRepo(input.value); } },
       icon('github', 'gh'), input, el('button', { class: 'btn primary', type: 'submit' }, 'Map it'),
@@ -119,7 +122,7 @@
     // how the boxes are grouped and ordered: right of the view tabs (filled in by renderViewBar)
     const viewBar = el('div', { id: 'viewBar', class: 'top-viewbar' });
     const zoom = el('div', { id: 'zoomTop', class: 'zoom-top' }); // the zoom buttons move in here (buildStageChrome)
-    bar.append(brand, form, tabs, viewBar, search, zoom, actions);
+    bar.append(brand, home, form, tabs, viewBar, search, zoom, actions);
     wireSearch();
   }
   function submitRepo(text) {

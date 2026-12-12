@@ -944,3 +944,10 @@ a.chip:hover, a.recent:hover { text-decoration: none; }
   #layerBar { font-size: 12px; }
   .help-card { max-height: 92vh; }
 }
+
+/* ---- Home button (top left) ---- */
+.home-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; color: var(--text-dim); text-decoration: none; }
+.home-btn:hover { color: var(--text); text-decoration: none; }
+.home-btn .ico { width: 18px; height: 18px; }
+@media (max-width: 1000px) { #topbar .home-btn { order: 1; } }
+@media (max-width: 640px) { #topbar .brand { display: none; } } /* phones: the Home button is enough */

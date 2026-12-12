@@ -11,7 +11,7 @@
 
   const S = GF.sources = {};
 
-  S.EXAMPLES = ['lhosk/EUSTASS', 'pallets/flask', 'expressjs/express', 'gin-gonic/gin', 'BurntSushi/ripgrep', 'nlohmann/json'];
+  S.EXAMPLES = ['lhosk/EUSTASS', 'pallets/flask', 'expressjs/express', 'gin-gonic/gin', 'BurntSushi/ripgrep'];
 
   /** "owner/name", GitHub URLs (tree/blob/subpath), git@ URLs, owner/name@ref -> {owner, name, ref, path} */
   S.parseRepoInput = function (input) {
